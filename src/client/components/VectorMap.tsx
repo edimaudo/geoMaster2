@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import type { JSX } from 'react';
 import type React from 'react';
 import { geoInterpolate, geoMercator, geoPath } from 'd3-geo';
 import { feature } from 'topojson-client';

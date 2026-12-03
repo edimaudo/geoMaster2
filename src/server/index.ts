@@ -1,6 +1,6 @@
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { createTelemetryRouter } from '@devvit/analytics/server/reddit';
-import { context, createServer, getServerPort, reddit } from '@devvit/web/server';
+import { context, createServer, getServerPort, reddit, type TaskRequest, type TaskResponse } from '@devvit/web/server';
 import {
   GameError,
   buildInitResponse,
@@ -184,24 +184,19 @@ app.post('/api/flair', async (_req, res, next) => {
 // Called by the UTC cron task. It pre-warms the deterministic puzzle and publishes
 // the daily post when Devvit supplies subreddit context. The moderator menu action
 // below is an idempotent fallback for installations without scheduler context.
-app.post('/internal/scheduler/daily-drop', async (_req, res, next) => {
+app.post<string, never, TaskResponse, TaskRequest>('/internal/scheduler/daily-drop', async (_req, res, next) => {
   try {
-    const date = currentUtcDate();
-    const puzzle = await getDailyPuzzle(date);
     const { subredditName } = context;
     if (!subredditName) {
-      res.json({ warmed: true, published: false, date, dispatchNumber: puzzle.dispatchNumber, reason: 'subreddit_context_unavailable' });
-      return;
+      throw new GameError('The scheduled daily drop did not include subreddit context.', 503, 'missing_scheduler_subreddit');
     }
     const post = await createPostForToday(subredditName);
-    res.json({
-      warmed: true,
-      published: true,
+    console.info('[geoMaster] daily drop processed', {
+      date: post.date,
+      dispatchNumber: post.dispatchNumber,
       alreadyExists: post.alreadyExists,
-      postId: post.postId,
-      date,
-      dispatchNumber: puzzle.dispatchNumber,
     });
+    res.status(200).json({ status: 'ok' });
   } catch (error) {
     next(error);
   }

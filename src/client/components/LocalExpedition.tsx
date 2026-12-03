@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { JSX } from 'react';
 import catalog from '../../../assets/geo_catalog.json';
 import type { GeoLocation, RoundResult } from '../../shared/types';
 import { RevealArcOverlay } from './RevealArcOverlay';

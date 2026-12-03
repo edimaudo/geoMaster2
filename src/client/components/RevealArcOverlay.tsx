@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 import type { RoundResult } from '../../shared/types';
 import { formatDistance } from '../../shared/geo';
 

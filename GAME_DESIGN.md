@@ -45,7 +45,7 @@ Daily Expedition is the location-pin challenge defined by the supplied PRD:
 - The player has 12 seconds to place and lock a pin. A round with no pin scores zero.
 - The server calculates great-circle distance with the Haversine formula using an Earth radius of 6,371 km.
 - A guess within 25 km receives 1,000 points. Beyond 25 km, the PRD's exponential distance-decay formula applies.
-- Each round reveals the true location, the player's distance, the score, and available player-aggregate statistics. The current implementation aggregates these values across the geoMaster app, not separately by subreddit.
+- Each round reveals the true location, the player's distance, the score, and available player-aggregate statistics. The current implementation stores and aggregates these values within the subreddit installation; it does not share player results across subreddits.
 - The end state summarizes the five rounds and provides Reddit sharing and earned-flair actions where permissions allow.
 
 The daily challenge is the featured mode on the inline post card. The inline card is a doorway into geoMaster, not a separate game.
@@ -60,7 +60,7 @@ A quiz session selects seven countries and provides four answer options per ques
 
 - Use a geoMaster-specific playful atlas visual language: Inter typography, high-contrast type, coordinated violet, blue, coral, gold, and indigo accents, compact text-led controls with visible depth, and brief interaction feedback. Take broad inspiration from Duolingo’s principles of playful motivation and consistent craft without copying its mascot, artwork, or exact interface. Do not add a standalone logo, decorative mode icons, or trailing button arrows.
 - The five mode choices stay together in one vertical selection panel. The Settings button sits immediately below Personal Bests on the landing screen. During a game, All Games and Settings remain available as shared buttons below the game content so they do not reduce gameplay space.
-- All five modes use one shared, centered game-type header, one responsive frame width, the same numbered progress pills, timer treatment, shared prompt surfaces, and the same primary/secondary action-button system. Daily Expedition and the quiz modes must not use different game-shell dimensions or visual treatments. The mode hub uses the geoMaster name as text only, without a logo or mark.
+- All five modes use one shared, centered game-type header, one responsive frame width, the same number-free progress pills, timer treatment, shared prompt surfaces, and the same primary/secondary action-button system. Daily Expedition and the quiz modes must not use different game-shell dimensions or visual treatments. The mode hub uses the geoMaster name as text only, without a logo or mark.
 - Use the geoMaster name and visual identity in every mode.
 - Use a single expanded mode hub as the navigation point.
 - Sound, light/dark appearance, and text size are controlled from the shared Settings panel and persist across modes. On the mode hub, Settings sits below Personal Bests; during play, Settings and All Games sit below gameplay content and do not occupy game space. Text sizes are Small (0.75×), Medium (1×), and Large (1.25×).
@@ -74,7 +74,7 @@ The original 56-country dataset is appropriate for the four quiz modes. It does 
 
 The current development package contains a separate 25-location starter catalogue. It is not a verified 365+ location catalogue. Before public launch, expand and human-review the location data, validate coordinates and clue categories, and ensure the daily puzzle does not expose target coordinates to the client before a guess is submitted.
 
-The daily reminder control is currently disabled because notification access is not available in this project. It is not an implemented opt-in feature. In addition, the current daily-post idempotency, play-count, crowd, and leaderboard Redis keys are not partitioned by subreddit. As a result, the current server does not provide independent daily posts and community statistics for multiple subreddit installations. Add subreddit-scoped keys before claiming multi-subreddit support. The inline card and results screen therefore label the current averages as geoMaster/all-player aggregates, not subreddit averages.
+The daily reminder control is currently disabled because notification access is not available in this project. It is not an implemented opt-in feature. Devvit automatically namespaces Redis by app installation, so daily-post idempotency, play counts, crowd aggregates, and leaderboard records are independent for each subreddit installation. The app does not provide a cross-subreddit global leaderboard or aggregate.
 
 ## Technical structure
 
@@ -95,7 +95,7 @@ The daily reminder control is currently disabled because notification access is 
 
 The package contains the unified entrypoint structure, the five-mode selector, the four country quiz modes, and the Daily Expedition client/server flow. The package has not been fully built or playtested in a Reddit environment in this delivery, so those runtime checks remain outstanding.
 
-The current 25-location catalogue remains a development placeholder; the synthetic SVG clue illustrations have been removed from both browser and Devvit gameplay. The daily reminder control is disabled and is not an implemented notification opt-in. The current Redis keys for daily-post idempotency, play counts, crowd aggregates, and leaderboards are not partitioned by subreddit. Those values are therefore geoMaster-wide rather than independent for each subreddit. Do not describe them as subreddit-specific until those keys and the post-creation flow are updated to include the subreddit.
+The current 25-location catalogue remains a development placeholder; the synthetic SVG clue illustrations have been removed from both browser and Devvit gameplay. The daily reminder control is disabled and is not an implemented notification opt-in. Devvit automatically namespaces Redis by app installation, so the current daily-post idempotency, play counts, crowd aggregates, and leaderboard records are scoped to the subreddit installation. The app does not provide a cross-subreddit global leaderboard or aggregate.
 
 ## Vercel browser deployment boundary
 

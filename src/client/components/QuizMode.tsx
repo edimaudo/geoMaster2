@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
+import type { JSX } from 'react';
 import { GameHeader, GameNavigation } from './GameHeader';
 import { GameProgress } from './GameProgress';
 import { playGameTone } from './audio';
 import {
   buildQuizQuestions,
   QUIZ_MODES,
-  flagUrl,
+  countryFlagEmoji,
   type QuizModeId,
   type CountryRecord,
 } from '../../shared/countries';
@@ -36,13 +37,13 @@ function formatTime(seconds: number): string {
 
 function Flag({ country, option = false }: { country: CountryRecord; option?: boolean }): JSX.Element {
   return (
-    <img
+    <span
       className="quiz-flag"
-      src={flagUrl(country.code)}
-      alt={option ? `Flag of ${country.name}` : 'Flag shown in the question'}
-      loading="lazy"
-      onError={(event) => { event.currentTarget.alt = 'Flag unavailable'; }}
-    />
+      role="img"
+      aria-label={option ? `Flag of ${country.name}` : 'Flag shown in the question'}
+    >
+      {countryFlagEmoji(country.code)}
+    </span>
   );
 }
 

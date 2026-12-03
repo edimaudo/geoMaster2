@@ -12,6 +12,7 @@ import type {
   UserStats,
 } from '../../shared/types';
 import { buildDailyPuzzle, utcDateString } from './geoGen';
+import { percentileTopFromAscendingRank } from '../../shared/leaderboard';
 
 export const ROUND_DURATION_MS = 12_000;
 const SUBMIT_GRACE_MS = 500;
@@ -57,6 +58,7 @@ function asInteger(value: unknown, fallback = 0): number {
   const number = Number(value);
   return Number.isFinite(number) ? Math.trunc(number) : fallback;
 }
+
 
 export function publicSession(session: SessionState): PublicSessionState {
   const { postId: _postId, userId: _userId, ...safe } = session;
@@ -185,11 +187,9 @@ export async function buildInitResponse(
   ]);
   const leaderboard = leaderboardKey(date);
   const [playerCount, rank] = session.status === 'COMPLETED' && !isArchive
-    ? await Promise.all([redis.zCard(leaderboard), redis.zRevRank(leaderboard, userId)])
+    ? await Promise.all([redis.zCard(leaderboard), redis.zRank(leaderboard, userId)])
     : [await redis.zCard(leaderboard), null];
-  const percentileTop = typeof rank === 'number' && playerCount > 0
-    ? Math.max(1, Math.ceil(((rank + 1) / playerCount) * 100))
-    : null;
+  const percentileTop = percentileTopFromAscendingRank(rank, playerCount);
   const active = session.status !== 'COMPLETED' && session.currentRound >= 1 && session.currentRound <= 5;
   const selected = active ? puzzle.rounds[session.currentRound - 1] : null;
   const round: PublicRound | null = selected
@@ -380,12 +380,12 @@ export async function submitRound(
     if (existingResult) {
       await txn.unwatch();
       const stats = await readUserStats(userId);
-      const rank = !isArchive ? await redis.zRevRank(leaderboardKey(date), userId) : null;
+      const rank = !isArchive ? await redis.zRank(leaderboardKey(date), userId) : null;
       const count = !isArchive ? await redis.zCard(leaderboardKey(date)) : 0;
       return {
         result: existingResult,
         session: publicSession(session),
-        percentileTop: typeof rank === 'number' && count > 0 ? Math.max(1, Math.ceil(((rank + 1) / count) * 100)) : null,
+        percentileTop: percentileTopFromAscendingRank(rank, count),
         playerCount: count,
         streak: stats.streak,
         earnedFlairs: getEarnedFlairs(session, stats),
@@ -512,10 +512,8 @@ export async function submitRound(
     if (committed === null) continue;
 
     const playerCount = !isArchive ? await redis.zCard(leaderboardKey(date)) : 0;
-    const rank = !isArchive ? await redis.zRevRank(leaderboardKey(date), userId) : null;
-    const percentileTop = typeof rank === 'number' && playerCount > 0
-      ? Math.max(1, Math.ceil(((rank + 1) / playerCount) * 100))
-      : null;
+    const rank = !isArchive ? await redis.zRank(leaderboardKey(date), userId) : null;
+    const percentileTop = percentileTopFromAscendingRank(rank, playerCount);
     const latestStats = await readUserStats(userId);
     return {
       result,

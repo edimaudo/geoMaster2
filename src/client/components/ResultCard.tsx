@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { JSX } from 'react';
 import type { InitResponse, RoundResult } from '../../shared/types';
 import { formatDistance } from '../../shared/geo';
 import { VectorMap } from './VectorMap';
@@ -95,7 +96,7 @@ export function ResultCard({
       <section className="score-hero" aria-label="Daily score summary">
         <div className="score-total"><strong>{totalScore.toLocaleString()}</strong><span>/ 5,000 pts</span></div>
         <div className="score-details">
-          <div><strong>{percentileTop === null || data.isArchive ? '—' : `Top ${percentileTop}%`}</strong><span>{data.isArchive ? 'Practice archive' : `${playerCount.toLocaleString()} geoMaster players`}</span></div>
+          <div><strong>{percentileTop === null || data.isArchive ? '—' : `Top ${percentileTop}%`}</strong><span>{data.isArchive ? 'Practice archive' : `${playerCount.toLocaleString()} subreddit players`}</span></div>
           <div><strong>{streak} day{streak === 1 ? '' : 's'}</strong><span>Current streak</span></div>
           <div><strong>{avgKm === null ? 'No pins' : formatDistance(avgKm)}</strong><span>Average error</span></div>
         </div>

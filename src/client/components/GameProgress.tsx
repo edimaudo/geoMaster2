@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 interface GameProgressProps {
   label: string;
   totalSteps: number;

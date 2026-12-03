@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import type { JSX } from 'react';
 
 export type ThemeChoice = 'dark' | 'light';
 export type TextSizeChoice = 'small' | 'medium' | 'large';

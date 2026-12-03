@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { JSX } from 'react';
 import { telemetry } from '@devvit/analytics/client/reddit';
 import type {
   InitResponse,
@@ -69,6 +70,11 @@ export function ActivePlay({ onBack, onOpenSettings, soundEnabled }: Props): JSX
   const nextTimeout = useRef<number | null>(null);
   const revealRef = useRef<RoundResult | null>(null);
   const submitRef = useRef<(guess: LatLng | null) => Promise<void>>(async () => undefined);
+  const appReadySentRef = useRef(false);
+  const shouldStartJourneyRef = useRef(false);
+  const journeyStartedRef = useRef(false);
+  const journeyEndedRef = useRef(false);
+  const mountedRef = useRef(true);
 
   const clearNextTimeout = () => {
     if (nextTimeout.current !== null) {
@@ -141,8 +147,21 @@ export function ActivePlay({ onBack, onOpenSettings, soundEnabled }: Props): JSX
       streak: response.streak,
       earnedFlairs: response.earnedFlairs,
     } : previous);
-    void journeys.progress({ progress: 1.0, action: 'all_coordinates_completed' });
-    void journeys.endJourney({ complete: true, game: { win: true, score: response.session.totalScore } });
+    if (journeyStartedRef.current && !journeyEndedRef.current) {
+      journeyEndedRef.current = true;
+      void (async () => {
+        try {
+          await journeys.progress({ progress: 1.0, action: 'all_coordinates_completed' });
+        } catch (reason) {
+          console.warn('[geoMaster] journey progress telemetry failed', reason);
+        }
+        try {
+          await journeys.endJourney({ complete: true, game: { win: true, score: response.session.totalScore } });
+        } catch (reason) {
+          console.warn('[geoMaster] journey completion telemetry failed', reason);
+        }
+      })();
+    }
   }, []);
 
   const submitGuess = useCallback(async (guess: LatLng | null) => {
@@ -162,10 +181,12 @@ export function ActivePlay({ onBack, onOpenSettings, soundEnabled }: Props): JSX
       setPin(guess);
       setDeadlineAt(null);
       setRemaining(0);
-      if (response.session.status !== 'COMPLETED') {
-        void journeys.progress({
+      if (response.session.status !== 'COMPLETED' && journeyStartedRef.current && !journeyEndedRef.current) {
+        void Promise.resolve(journeys.progress({
           progress: response.result.round / 5,
           action: response.result.distanceKm === null ? 'coordinate_timed_out' : 'coordinate_locked',
+        })).catch((reason: unknown) => {
+          console.warn('[geoMaster] journey progress telemetry failed', reason);
         });
       }
       if (response.session.status === 'COMPLETED') {
@@ -187,8 +208,6 @@ export function ActivePlay({ onBack, onOpenSettings, soundEnabled }: Props): JSX
 
   useEffect(() => {
     let active = true;
-    void journeys.appReady?.();
-    void journeys.startJourney?.();
     const initialise = async () => {
       try {
         const initial = await api<InitResponse>('/api/init');
@@ -201,6 +220,7 @@ export function ActivePlay({ onBack, onOpenSettings, soundEnabled }: Props): JSX
           return;
         }
         if (initial.roundStartedAt && initial.deadlineAt && initial.round) {
+          shouldStartJourneyRef.current = true;
           setRound(initial.round);
           setDeadlineAt(initial.deadlineAt);
           setRemaining(Math.max(0, initial.deadlineAt - Date.now()));
@@ -208,6 +228,7 @@ export function ActivePlay({ onBack, onOpenSettings, soundEnabled }: Props): JSX
         }
         const started = await api<RoundStartResponse>('/api/round/start', post());
         if (!active) return;
+        shouldStartJourneyRef.current = true;
         if (started.reveal) {
           setRevealed(started.reveal);
           setResults((previous) => previous.some((item) => item.round === started.reveal!.round)
@@ -246,6 +267,31 @@ export function ActivePlay({ onBack, onOpenSettings, soundEnabled }: Props): JSX
   }, [startNextRound]);
 
   useEffect(() => {
+    if (loading || error || appReadySentRef.current) return;
+    appReadySentRef.current = true;
+    void (async () => {
+      try {
+        await journeys.appReady?.();
+      } catch (reason) {
+        console.warn('[geoMaster] app-ready telemetry failed', reason);
+      }
+
+      if (!shouldStartJourneyRef.current || journeyStartedRef.current || journeyEndedRef.current) return;
+      if (!journeys.startJourney) return;
+      try {
+        await journeys.startJourney();
+        journeyStartedRef.current = true;
+        if (!mountedRef.current && !journeyEndedRef.current) {
+          journeyEndedRef.current = true;
+          await journeys.endJourney({ complete: false });
+        }
+      } catch (reason) {
+        console.warn('[geoMaster] journey start telemetry failed', reason);
+      }
+    })();
+  }, [loading, error]);
+
+  useEffect(() => {
     if (!deadlineAt || !round || revealed || data?.status === 'COMPLETED') return;
     const tick = () => {
       const left = Math.max(0, deadlineAt - Date.now());
@@ -257,7 +303,19 @@ export function ActivePlay({ onBack, onOpenSettings, soundEnabled }: Props): JSX
     return () => window.clearInterval(interval);
   }, [deadlineAt, round, revealed, data?.status]);
 
-  useEffect(() => () => clearNextTimeout(), []);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      clearNextTimeout();
+      if (journeyStartedRef.current && !journeyEndedRef.current) {
+        journeyEndedRef.current = true;
+        void Promise.resolve(journeys.endJourney({ complete: false })).catch((reason: unknown) => {
+          console.warn('[geoMaster] journey exit telemetry failed', reason);
+        });
+      }
+    };
+  }, []);
 
   const timeValue = formatTime(remaining);
   const ratio = Math.max(0, Math.min(100, (remaining / 12_000) * 100));

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import type { JSX } from 'react';
 import { ActivePlay } from './components/ActivePlay';
 import { LocalExpedition } from './components/LocalExpedition';
 import { QuizMode } from './components/QuizMode';

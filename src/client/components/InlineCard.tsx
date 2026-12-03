@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { JSX } from 'react';
 import type React from 'react';
 import { requestExpandedMode } from '@devvit/web/client';
 import type { InitResponse } from '../../shared/types';

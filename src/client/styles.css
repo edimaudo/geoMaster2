@@ -359,7 +359,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .quiz-prompt-label { color: var(--quiz-muted); font-size:0.6250rem; }
 .quiz-text-prompt strong { font-size:clamp(1.5000rem, 4vw, 2.2500rem); letter-spacing: -.04em; }
 .quiz-flag-prompt { display: flex; flex-direction: column; align-items: center; gap: 13px; color: var(--quiz-muted); font-size:0.6250rem; }
-.quiz-flag { width: min(100%, 175px); aspect-ratio: 3 / 2; object-fit: cover; display: block; border-radius: 4px; background: var(--quiz-soft); }
+.quiz-flag { width: min(100%, 175px); aspect-ratio: 3 / 2; display: flex; align-items: center; justify-content: center; border-radius: 4px; background: var(--quiz-soft); font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; font-size: clamp(3rem, 9vw, 4.5rem); line-height: 1; }
 .quiz-flag-prompt .quiz-flag { width: min(56vw, 210px); box-shadow: 0 6px 18px rgba(15,23,42,.13); }
 .quiz-facts-prompt { width: min(100%, 460px); display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; text-align: left; }
 .quiz-facts-prompt div { display: flex; flex-direction: column; gap: 4px; padding: 10px; border-left: 2px solid var(--quiz-accent); background: var(--quiz-bg); }
@@ -2274,7 +2274,7 @@ button:focus-visible {
 .geomaster-app a:focus-visible { outline-color: currentColor; }
 
 
-/* Shared numbered progress pills for Daily Expedition and all quiz modes. */
+/* Shared number-free progress pills for Daily Expedition and all quiz modes. */
 .game-step-pills {
   min-width: 0;
   margin: 0;
@@ -2753,12 +2753,13 @@ button:focus-visible {
 
 /* Give white flags a defined edge against light quiz surfaces. */
 .geomaster-app .quiz-flag {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   box-sizing: border-box;
   background: #ffffff;
   border: 2px solid #657184;
   border-radius: 5px;
-  object-fit: contain;
   box-shadow: 0 2px 5px rgba(17, 24, 39, .14);
 }
 .geomaster-app.theme-light .quiz-flag {

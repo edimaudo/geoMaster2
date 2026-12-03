@@ -103,7 +103,7 @@ Press `Ctrl+C` in the terminal to end the playtest session. The installed playte
 5. Return to **All games** and test Country, Flag, Capital, and Guesser.
 6. Confirm each quiz contains seven questions and that an incorrect answer adds 60 seconds.
 7. Check that each mode can return to the single mode selector.
-8. Confirm the displayed averages are currently geoMaster-wide, not subreddit-specific. The current server keys are not partitioned by subreddit.
+8. Confirm the displayed averages and leaderboard counts are scoped to the subreddit installation. Devvit gives each installation its own Redis namespace.
 9. Test the app in Reddit's mobile and desktop clients, including a refresh during an active Daily Expedition.
 
 ## 8. Review logs

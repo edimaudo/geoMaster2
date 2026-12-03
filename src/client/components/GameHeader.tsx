@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 interface GameHeaderProps { mode: string; }
 
 export function GameHeader({ mode }: GameHeaderProps): JSX.Element {
