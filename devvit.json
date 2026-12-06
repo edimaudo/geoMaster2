@@ -1,6 +1,6 @@
 {
   "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
-  "name": "geomaster",
+  "name": "geography-master2",
   "post": {
     "dir": "dist/client",
     "entrypoints": {
@@ -40,7 +40,7 @@
   "menu": {
     "items": [
       {
-        "label": "Create today's geoMaster post",
+        "label": "Create today's geography-master2 post",
         "description": "Publish the deterministic daily five-coordinate challenge.",
         "forUserType": "moderator",
         "location": "subreddit",
@@ -54,9 +54,11 @@
         "type": "string",
         "label": "Daily puzzle server salt",
         "isSecret": true,
-        "defaultValue": "",
         "helpText": "Set a random secret before publishing. This salt is used with the UTC date to derive each daily puzzle seed."
       }
     }
+  },
+  "dev": {
+    "subreddit": "geography_master2_dev"
   }
 }
