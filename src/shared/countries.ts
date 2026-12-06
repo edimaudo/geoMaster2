@@ -23,12 +23,8 @@ export const QUIZ_MODES: Array<{
   { id: 'guesser', title: 'Guesser' },
 ];
 
-/** Return the country's platform-rendered flag emoji without a remote asset request. */
-export function countryFlagEmoji(countryCode: string): string {
-  const code = countryCode.trim().toUpperCase();
-  if (!/^[A-Z]{2}$/.test(code)) return '🏳️';
-  const base = 0x1f1e6 - 65;
-  return String.fromCodePoint(...Array.from(code, (character) => base + character.charCodeAt(0)));
+export function flagUrl(countryCode: string): string {
+  return `https://flagcdn.com/w320/${countryCode.toLowerCase()}.png`;
 }
 
 export function shuffle<T>(items: readonly T[], random: () => number = Math.random): T[] {

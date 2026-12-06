@@ -2753,13 +2753,12 @@ button:focus-visible {
 
 /* Give white flags a defined edge against light quiz surfaces. */
 .geomaster-app .quiz-flag {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
   box-sizing: border-box;
   background: #ffffff;
   border: 2px solid #657184;
   border-radius: 5px;
+  object-fit: contain;
   box-shadow: 0 2px 5px rgba(17, 24, 39, .14);
 }
 .geomaster-app.theme-light .quiz-flag {

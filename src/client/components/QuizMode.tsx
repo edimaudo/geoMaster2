@@ -6,7 +6,7 @@ import { playGameTone } from './audio';
 import {
   buildQuizQuestions,
   QUIZ_MODES,
-  countryFlagEmoji,
+  flagUrl,
   type QuizModeId,
   type CountryRecord,
 } from '../../shared/countries';
@@ -37,13 +37,13 @@ function formatTime(seconds: number): string {
 
 function Flag({ country, option = false }: { country: CountryRecord; option?: boolean }): JSX.Element {
   return (
-    <span
+    <img
       className="quiz-flag"
-      role="img"
-      aria-label={option ? `Flag of ${country.name}` : 'Flag shown in the question'}
-    >
-      {countryFlagEmoji(country.code)}
-    </span>
+      src={flagUrl(country.code)}
+      alt={option ? `Flag of ${country.name}` : 'Flag shown in the question'}
+      loading="lazy"
+      onError={(event) => { event.currentTarget.alt = 'Flag unavailable'; }}
+    />
   );
 }
 

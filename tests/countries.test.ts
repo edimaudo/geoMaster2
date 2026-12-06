@@ -4,7 +4,7 @@ import {
   buildQuizQuestions,
   QUIZ_MODES,
   COUNTRIES,
-  countryFlagEmoji,
+  flagUrl,
 } from '../src/shared/countries';
 
 const sourceCountries = countryData.countries;
@@ -44,9 +44,7 @@ describe('original geoMaster country content', () => {
     }
   });
 
-  it('renders flags from Unicode without external image requests', () => {
-    expect(countryFlagEmoji('ca')).toBe('🇨🇦');
-    expect(countryFlagEmoji('gb')).toBe('🇬🇧');
-    expect(countryFlagEmoji('invalid')).toBe('🏳️');
+  it('uses the existing flag CDN path convention from the source project', () => {
+    expect(flagUrl('ca')).toBe('https://flagcdn.com/w320/ca.png');
   });
 });
