@@ -53,6 +53,13 @@ function sendError(error: unknown, _req: Request, res: Response, _next: NextFunc
   res.status(500).json({ error: 'geoMaster could not complete that request. Please retry.', code: 'internal_error' });
 }
 
+function redditPostThingId(value: string): `t3_${string}` {
+  if (!/^t3_[a-z0-9]+$/i.test(value)) {
+    throw new GameError('The Reddit post identifier is invalid. Reload the geoMaster post and try again.', 400, 'invalid_post_id');
+  }
+  return value as `t3_${string}`;
+}
+
 function makeShareText(result: RoundResult[], totalScore: number, streak: number, dispatchNumber: number): string {
   const distanceGrid = result
     .map((round) => round.distanceKm === null ? '—' : `${Math.round(round.distanceKm).toLocaleString()}km`)
@@ -153,7 +160,7 @@ app.post('/api/share', async (_req, res, next) => {
     }
     const puzzle = await getDailyPuzzle(player.date);
     await reddit.submitComment({
-      id: player.postId,
+      id: redditPostThingId(player.postId),
       text: makeShareText(session.rounds, session.totalScore, (await readUserStats(player.userId)).streak, puzzle.dispatchNumber),
       runAs: 'USER',
     });

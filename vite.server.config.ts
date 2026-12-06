@@ -6,7 +6,6 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-  configFile: false,
   ssr: { noExternal: true },
   build: {
     ssr: resolve(__dirname, 'src/server/index.ts'),

@@ -76,6 +76,7 @@ export function VectorMap({ pin = null, reveal = null, interactive = false, onPi
     if (!bounds.width || !bounds.height) return null;
     const x = ((clientX - bounds.left) / bounds.width) * WIDTH;
     const y = ((clientY - bounds.top) / bounds.height) * HEIGHT;
+    if (typeof projection.invert !== 'function') return null;
     const point = projection.invert([x, y]);
     if (!point || !Number.isFinite(point[0]) || !Number.isFinite(point[1])) return null;
     const lng = ((point[0] + 540) % 360) - 180;

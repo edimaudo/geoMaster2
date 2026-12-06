@@ -45,13 +45,30 @@ function leaderboardKey(date: string): string {
   return `geomaster:lb:${date}`;
 }
 
-function readJson<T>(raw: string | null): T | null {
+function readJson<T>(raw: string | null | undefined): T | null {
   if (!raw) return null;
   try {
     return JSON.parse(raw) as T;
   } catch {
     return null;
   }
+}
+
+/**
+ * Devvit's documented WATCH transaction examples read values from the watched
+ * client before MULTI. In some published declaration versions, those read
+ * methods are incorrectly typed as returning TxClientLike. Keep the cast at
+ * this narrow SDK boundary and use the documented runtime value shapes.
+ */
+interface WatchedReadCommands {
+  get(key: string): Promise<string | null | undefined>;
+  hGetAll(key: string): Promise<Record<string, string> | null | undefined>;
+}
+
+type WatchedTransaction = Awaited<ReturnType<typeof redis.watch>>;
+
+function watchedReadCommands(txn: WatchedTransaction): WatchedReadCommands {
+  return txn as unknown as WatchedReadCommands;
 }
 
 function asInteger(value: unknown, fallback = 0): number {
@@ -92,18 +109,21 @@ export async function getDailyPuzzle(date: string): Promise<DailyPuzzle> {
 }
 
 export async function readUserStats(userId: string): Promise<UserStats> {
+  // Redis returns an empty/missing hash as nullish values depending on the SDK
+  // version. Normalize once so every field has a safe default.
   const raw = await redis.hGetAll(userKey(userId));
+  const values = raw ?? {};
   let unlockedFlairs: string[] = [];
   try {
-    const parsed = JSON.parse(raw.unlockedFlairs || '[]') as unknown;
+    const parsed = JSON.parse(values.unlockedFlairs || '[]') as unknown;
     if (Array.isArray(parsed)) unlockedFlairs = parsed.filter((item): item is string => typeof item === 'string');
   } catch {
     unlockedFlairs = [];
   }
   return {
-    streak: asInteger(raw.streak),
-    maxStreak: asInteger(raw.maxStreak),
-    lastCompletedDate: raw.lastCompletedDate || null,
+    streak: asInteger(values.streak),
+    maxStreak: asInteger(values.maxStreak),
+    lastCompletedDate: values.lastCompletedDate || null,
     unlockedFlairs,
   };
 }
@@ -235,7 +255,8 @@ export async function startRound(
 
   for (let attempt = 0; attempt < 4; attempt += 1) {
     const txn = await redis.watch(key);
-    const raw = await txn.get(key);
+    const watchedReads = watchedReadCommands(txn);
+    const raw = await watchedReads.get(key);
     const session = readJson<SessionState>(raw);
     if (!session) {
       await txn.unwatch();
@@ -322,18 +343,19 @@ function crowdContribution(lat: number, lng: number): { x: number; y: number; z:
   };
 }
 
-function profileFromHash(raw: Record<string, string>): UserStats {
+function profileFromHash(raw: Record<string, string> | null | undefined): UserStats {
+  const values = raw ?? {};
   let unlockedFlairs: string[] = [];
   try {
-    const parsed = JSON.parse(raw.unlockedFlairs || '[]') as unknown;
+    const parsed = JSON.parse(values.unlockedFlairs || '[]') as unknown;
     if (Array.isArray(parsed)) unlockedFlairs = parsed.filter((item): item is string => typeof item === 'string');
   } catch {
     unlockedFlairs = [];
   }
   return {
-    streak: asInteger(raw.streak),
-    maxStreak: asInteger(raw.maxStreak),
-    lastCompletedDate: raw.lastCompletedDate || null,
+    streak: asInteger(values.streak),
+    maxStreak: asInteger(values.maxStreak),
+    lastCompletedDate: values.lastCompletedDate || null,
     unlockedFlairs,
   };
 }
@@ -369,7 +391,8 @@ export async function submitRound(
     const userIdKey = userKey(userId);
     const watchedKeys = guess && !isArchive ? [key, crowdId, userIdKey] : [key, userIdKey];
     const txn = await redis.watch(...watchedKeys);
-    const rawSession = await txn.get(key);
+    const watchedReads = watchedReadCommands(txn);
+    const rawSession = await watchedReads.get(key);
     const session = readJson<SessionState>(rawSession);
     if (!session) {
       await txn.unwatch();
@@ -415,7 +438,9 @@ export async function submitRound(
       : null;
     const roundScore = distanceKm === null ? 0 : scoreDistanceKm(distanceKm);
 
-    const crowdRaw = acceptedGuess && !isArchive ? await txn.hGetAll(crowdId) : await redis.hGetAll(crowdId);
+    const crowdRaw = (acceptedGuess && !isArchive
+      ? await watchedReads.hGetAll(crowdId)
+      : await redis.hGetAll(crowdId)) ?? {};
     const priorCount = asInteger(crowdRaw.count);
     let sumX = Number(crowdRaw.sumX || 0);
     let sumY = Number(crowdRaw.sumY || 0);
@@ -467,7 +492,7 @@ export async function submitRound(
       completedAt: roundNumber === 5 ? Date.now() : null,
     };
 
-    const rawProfile = await txn.hGetAll(userIdKey);
+    const rawProfile = await watchedReads.hGetAll(userIdKey);
     let stats = profileFromHash(rawProfile);
     if (roundNumber === 5 && !isArchive) {
       const previousDate = new Date(`${date}T00:00:00.000Z`);
@@ -582,7 +607,6 @@ export async function createPostForToday(subredditName: string): Promise<{ postI
         text: `Five coordinates. Twelve seconds each. One shared daily puzzle.\n\nOpen the geoMaster post to play today's expedition.`,
       },
       styles: {
-        height: 'REGULAR',
         backgroundColor: '#F8FAFCFF',
         backgroundColorDark: '#0F172AFF',
       },
@@ -623,7 +647,8 @@ export async function setEquippedFlair(userId: string, username: string, subredd
 export async function markCommented(postId: string, userId: string): Promise<void> {
   const key = sessionKey(postId, userId);
   const txn = await redis.watch(key);
-  const session = readJson<SessionState>(await txn.get(key));
+  const watchedReads = watchedReadCommands(txn);
+  const session = readJson<SessionState>(await watchedReads.get(key));
   if (!session) {
     await txn.unwatch();
     throw new GameError('Your result could not be found.', 404, 'session_missing');
